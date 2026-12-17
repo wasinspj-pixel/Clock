@@ -1,0 +1,3328 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Empty Screen Studio — Ambient Display &amp; Live Wallpaper</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&family=Orbitron:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+:root {
+  --bg-panel: rgba(14, 16, 22, 0.78);
+  --bg-card: rgba(255, 255, 255, 0.05);
+  --bg-card-hover: rgba(255, 255, 255, 0.09);
+  --border-subtle: rgba(255, 255, 255, 0.11);
+  --border-active: rgba(255, 255, 255, 0.28);
+  --text-primary: #f5f7fa;
+  --text-secondary: #9aa3b2;
+  --text-muted: #646d7d;
+  --accent: #6ee7b7;
+  --accent-glow: rgba(110, 231, 183, 0.35);
+  --danger: #f87171;
+  --radius-lg: 18px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+  --transition-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #050608;
+  color: var(--text-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Noto Sans Thai', 'Segoe UI', Roboto, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Main Stage */
+#ambient-stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: #050608;
+  z-index: 1;
+}
+
+#ambient-stage.hide-cursor {
+  cursor: none !important;
+}
+#ambient-stage.hide-cursor * {
+  cursor: none !important;
+}
+
+/* Theme Gradient & Moving Gradient Layer */
+#theme-bg-layer {
+  position: absolute;
+  inset: -10%;
+  width: 120%;
+  height: 120%;
+  z-index: 1;
+  transition: background 1.2s var(--transition-smooth), opacity 0.8s ease;
+  pointer-events: none;
+}
+
+#theme-bg-layer.moving-gradient {
+  background-size: 200% 200% !important;
+  animation: gradientDrift 24s ease-in-out infinite alternate;
+}
+
+@keyframes gradientDrift {
+  0% { transform: translate3d(-2%, -2%, 0) scale(1.02); background-position: 0% 50%; }
+  50% { transform: translate3d(2%, 1%, 0) scale(1.05); background-position: 100% 50%; }
+  100% { transform: translate3d(-1%, 2%, 0) scale(1.02); background-position: 50% 100%; }
+}
+
+/* Dual Wallpaper Layers for Smooth GIF/Image Crossfade */
+#wallpaper-container {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+  transition: filter 0.4s ease;
+}
+
+.wallpaper-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.1s ease-in-out;
+  will-change: opacity, transform;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wallpaper-layer.active {
+  opacity: 1;
+}
+
+.wallpaper-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  will-change: transform, filter;
+  transition: transform 0.25s ease-out, object-fit 0.2s ease;
+}
+
+/* Subtle Breathing Blur Animation */
+.wallpaper-container-breathe {
+  animation: subtleBreathe 14s ease-in-out infinite alternate;
+}
+
+@keyframes subtleBreathe {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.025); }
+}
+
+/* Dimmer / Brightness Overlay */
+#brightness-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+/* Particles Canvas */
+#particles-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* Ambient Glow Behind Clock */
+#ambient-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 55vmax;
+  height: 55vmax;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--accent-glow) 0%, transparent 68%);
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0.45;
+  filter: blur(40px);
+  transition: opacity 0.6s ease, background 0.8s ease;
+  animation: glowPulse 9s ease-in-out infinite alternate;
+}
+
+@keyframes glowPulse {
+  0% { transform: translate(-50%, -50%) scale(0.95); opacity: 0.35; }
+  100% { transform: translate(-50%, -50%) scale(1.08); opacity: 0.55; }
+}
+
+/* Decorative Architectural Lines */
+#decorative-lines {
+  position: absolute;
+  inset: 28px;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+#decorative-lines.visible {
+  opacity: 1;
+}
+.deco-corner {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-color: rgba(255, 255, 255, 0.25);
+  border-style: solid;
+}
+.deco-tl { top: 0; left: 0; border-width: 1.5px 0 0 1.5px; }
+.deco-tr { top: 0; right: 0; border-width: 1.5px 1.5px 0 0; }
+.deco-bl { bottom: 0; left: 0; border-width: 0 0 1.5px 1.5px; }
+.deco-br { bottom: 0; right: 0; border-width: 0 1.5px 1.5px 0; }
+.deco-hairline-top {
+  position: absolute;
+  top: 13px;
+  left: 48px;
+  right: 48px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.16), transparent);
+}
+.deco-hairline-bottom {
+  position: absolute;
+  bottom: 13px;
+  left: 48px;
+  right: 48px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.16), transparent);
+}
+
+/* Clock Layer */
+#clock-wrapper {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+  transition: left 0.5s var(--transition-smooth), top 0.5s var(--transition-smooth), transform 0.5s var(--transition-smooth), opacity 0.3s ease;
+  max-width: 92vw;
+}
+
+#clock-wrapper.pos-center { left: 50%; top: 50%; transform: translate(-50%, -50%); }
+#clock-wrapper.pos-top-left { left: 6vw; top: 8vh; transform: translate(0, 0); align-items: flex-start; text-align: left; }
+#clock-wrapper.pos-top-right { left: 94vw; top: 8vh; transform: translate(-100%, 0); align-items: flex-end; text-align: right; }
+#clock-wrapper.pos-bottom-left { left: 6vw; top: 90vh; transform: translate(0, -100%); align-items: flex-start; text-align: left; }
+#clock-wrapper.pos-bottom-right { left: 94vw; top: 90vh; transform: translate(-100%, -100%); align-items: flex-end; text-align: right; }
+#clock-wrapper.pos-top-center { left: 50%; top: 10vh; transform: translate(-50%, 0); }
+#clock-wrapper.pos-bottom-center { left: 50%; top: 88vh; transform: translate(-50%, -100%); }
+
+#clock-display {
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transition: color 0.3s ease, text-shadow 0.3s ease;
+}
+
+#clock-meta {
+  margin-top: 0.9rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem 1.1rem;
+  font-size: clamp(0.85rem, 1.5vw, 1.25rem);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  opacity: 0.85;
+}
+
+/* Clock Style Variations */
+.clock-digital {
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: clamp(3.5rem, 12vw, 10rem);
+  letter-spacing: -0.03em;
+}
+.clock-digital .ampm {
+  font-size: 0.28em;
+  font-weight: 500;
+  margin-left: 0.35em;
+  opacity: 0.7;
+  letter-spacing: 0.08em;
+}
+
+.clock-minimal {
+  font-family: 'Inter', sans-serif;
+  font-weight: 200;
+  font-size: clamp(3.5rem, 11vw, 9.5rem);
+  letter-spacing: 0.04em;
+}
+.clock-minimal .ampm {
+  font-size: 0.25em;
+  font-weight: 300;
+  margin-left: 0.4em;
+  opacity: 0.65;
+}
+
+.clock-retro {
+  font-family: 'Courier New', Courier, monospace;
+  font-weight: 700;
+  font-size: clamp(3rem, 10vw, 8.2rem);
+  letter-spacing: 0.06em;
+  padding: 0.18em 0.35em;
+  border: 2px solid currentColor;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.32);
+  box-shadow: inset 0 0 24px rgba(255, 255, 255, 0.06);
+}
+
+.clock-pixel {
+  font-family: 'Courier New', monospace;
+  font-weight: 900;
+  font-size: clamp(2.8rem, 9.5vw, 7.8rem);
+  letter-spacing: 0.12em;
+  image-rendering: pixelated;
+  text-transform: uppercase;
+}
+
+.clock-led {
+  font-family: 'Orbitron', 'Courier New', monospace;
+  font-weight: 700;
+  font-size: clamp(3.2rem, 10.5vw, 8.8rem);
+  letter-spacing: 0.08em;
+}
+
+/* Flip Clock */
+.clock-flip {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.4rem, 1.2vw, 1rem);
+  font-family: 'Inter', sans-serif;
+}
+.flip-card {
+  position: relative;
+  background: rgba(18, 20, 26, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  padding: 0.18em 0.26em;
+  font-size: clamp(3rem, 10vw, 8.2rem);
+  font-weight: 700;
+  line-height: 1.05;
+  box-shadow: 0 14px 35px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  min-width: 1.65em;
+  text-align: center;
+}
+.flip-card::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1.5px;
+  background: rgba(0, 0, 0, 0.55);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+.flip-card.flipping {
+  animation: flipPulse 0.35s var(--transition-smooth);
+}
+@keyframes flipPulse {
+  0% { transform: perspective(400px) rotateX(0deg); }
+  50% { transform: perspective(400px) rotateX(-16deg) scale(0.98); }
+  100% { transform: perspective(400px) rotateX(0deg); }
+}
+.flip-sep {
+  font-size: clamp(2.5rem, 8vw, 6.5rem);
+  font-weight: 300;
+  opacity: 0.65;
+  animation: sepBlink 2s ease-in-out infinite;
+}
+@keyframes sepBlink {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 0.25; }
+}
+
+/* Analog Clock */
+.clock-analog-svg {
+  width: clamp(190px, 28vmin, 340px);
+  height: clamp(190px, 28vmin, 340px);
+  filter: drop-shadow(0 12px 32px rgba(0, 0, 0, 0.45));
+}
+
+/* Widgets Layer */
+#widgets-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  padding: 28px 34px;
+}
+
+.widget-slot {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: min(360px, 42vw);
+  transition: opacity 0.4s ease, transform 0.4s var(--transition-smooth);
+}
+.slot-top-left { top: 28px; left: 32px; align-items: flex-start; }
+.slot-top-right { top: 28px; right: 32px; align-items: flex-end; text-align: right; }
+.slot-bottom-left { bottom: 28px; left: 32px; align-items: flex-start; }
+.slot-bottom-right { bottom: 28px; right: 32px; align-items: flex-end; text-align: right; }
+.slot-bottom-center { bottom: 90px; left: 50%; transform: translateX(-50%); align-items: center; text-align: center; }
+
+.widget-card {
+  background: rgba(14, 16, 22, 0.42);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 10px 16px;
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  transition: all 0.3s ease;
+}
+
+.widget-personal-msg {
+  font-size: 0.96rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.9);
+  max-width: 340px;
+  line-height: 1.45;
+}
+
+.widget-world-grid {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.world-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.world-city {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+.world-time {
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.widget-battery {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.battery-bar {
+  width: 26px;
+  height: 13px;
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
+  border-radius: 3px;
+  padding: 1.5px;
+  position: relative;
+}
+.battery-bar::after {
+  content: '';
+  position: absolute;
+  right: -4px;
+  top: 3px;
+  width: 2px;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 0 1px 1px 0;
+}
+.battery-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 1px;
+  transition: width 0.4s ease;
+}
+
+.widget-weather {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.weather-temp {
+  font-size: 1.35rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.weather-meta {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  line-height: 1.3;
+}
+
+.widget-visualizer {
+  display: flex;
+  align-items: flex-end;
+  gap: 3.5px;
+  height: 36px;
+  padding: 10px 14px;
+}
+.vis-bar {
+  width: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+  height: 20%;
+  transition: height 0.12s ease;
+  opacity: 0.85;
+}
+
+/* Floating Quick Dock */
+#quick-dock {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(14, 16, 22, 0.76);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  transition: opacity 0.35s ease, transform 0.35s var(--transition-smooth);
+}
+
+#quick-dock.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(18px);
+}
+
+.dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.22s var(--transition-smooth);
+  white-space: nowrap;
+}
+
+.dock-btn:hover {
+  background: rgba(255, 255, 255, 0.09);
+  transform: translateY(-1px);
+}
+
+.dock-btn:active {
+  transform: scale(0.97);
+}
+
+.dock-btn.primary {
+  background: var(--accent);
+  color: #06120e;
+  font-weight: 600;
+  box-shadow: 0 0 20px var(--accent-glow);
+}
+
+.dock-btn.primary:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.dock-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--border-subtle);
+}
+
+/* Control Panel Drawer (Glassmorphism Studio UI) */
+#control-panel {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  bottom: 16px;
+  width: min(440px, calc(100vw - 32px));
+  z-index: 50;
+  background: var(--bg-panel);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid var(--border-subtle);
+  border-radius: 22px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: transform 0.4s var(--transition-smooth), opacity 0.35s ease;
+}
+
+#control-panel.closed {
+  transform: translateX(calc(100% + 28px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.brand-title {
+  display: flex;
+  flex-direction: column;
+}
+.brand-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.brand-sub {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.icon-btn:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-active);
+}
+
+/* Category Tabs */
+.panel-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.panel-tabs::-webkit-scrollbar { display: none; }
+
+.tab-btn {
+  flex: 1;
+  min-width: fit-content;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.73rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.tab-btn:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.05);
+}
+.tab-btn.active {
+  color: #06120e;
+  background: var(--accent);
+}
+
+/* Panel Body */
+.panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 18px 24px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.18) transparent;
+}
+
+.tab-pane {
+  display: none;
+  flex-direction: column;
+  gap: 16px;
+  animation: fadeSlideIn 0.25s var(--transition-smooth);
+}
+.tab-pane.active {
+  display: flex;
+}
+
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.section-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.section-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.control-label {
+  font-size: 0.85rem;
+  color: var(--text-primary);
+}
+
+.control-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.slider-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  box-shadow: 0 0 10px var(--accent-glow);
+  transition: transform 0.15s ease;
+}
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+select, input[type="text"], input[type="number"] {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--border-subtle);
+  border-radius: 9px;
+  color: var(--text-primary);
+  padding: 7px 11px;
+  font-size: 0.83rem;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+select:focus, input[type="text"]:focus, input[type="number"]:focus {
+  border-color: var(--accent);
+}
+
+/* Toggle Switch */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 42px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider-toggle {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.25s ease;
+}
+.slider-toggle::before {
+  content: '';
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  left: 3px;
+  top: 3px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.25s var(--transition-smooth);
+}
+.switch input:checked + .slider-toggle {
+  background: var(--accent);
+}
+.switch input:checked + .slider-toggle::before {
+  transform: translateX(18px);
+  background: #06120e;
+}
+
+/* Segmented Buttons */
+.seg-group {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.seg-btn {
+  padding: 8px 6px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+}
+.seg-btn:hover {
+  background: var(--bg-card-hover);
+  color: var(--text-primary);
+}
+.seg-btn.active {
+  background: rgba(110, 231, 183, 0.16);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Upload Dropzone */
+.sr-only-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.upload-zone {
+  display: block;
+  position: relative;
+  border: 1.5px dashed var(--border-active);
+  border-radius: 14px;
+  padding: 20px 14px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  background: rgba(255, 255, 255, 0.02);
+}
+.upload-zone:hover, .upload-zone.dragover {
+  border-color: var(--accent);
+  background: rgba(110, 231, 183, 0.07);
+}
+.upload-zone p {
+  font-size: 0.84rem;
+  font-weight: 500;
+  margin-top: 6px;
+}
+.upload-zone span {
+  font-size: 0.73rem;
+  color: var(--text-secondary);
+}
+
+/* Wallpaper Library Grid */
+.wallpaper-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.wp-thumb-card {
+  position: relative;
+  border-radius: 11px;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border: 2px solid transparent;
+  background: #0d0f14;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.wp-thumb-card.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 16px var(--accent-glow);
+}
+.wp-thumb-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.wp-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  background: rgba(0, 0, 0, 0.68);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 5px;
+  letter-spacing: 0.04em;
+}
+.wp-actions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 4px;
+}
+.wp-mini-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: none;
+  background: rgba(0, 0, 0, 0.68);
+  color: #fff;
+  font-size: 0.72rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease;
+}
+.wp-mini-btn:hover { background: rgba(0, 0, 0, 0.9); }
+.wp-mini-btn.in-playlist { background: var(--accent); color: #06120e; }
+.wp-mini-btn.del:hover { background: var(--danger); }
+
+/* Themes Grid */
+.themes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+}
+.theme-card {
+  border-radius: 12px;
+  padding: 11px;
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+  overflow: hidden;
+}
+.theme-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-active);
+}
+.theme-card.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 14px var(--accent-glow);
+}
+.theme-swatch {
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.theme-title {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.theme-meta {
+  font-size: 0.68rem;
+  color: var(--text-secondary);
+}
+
+/* Action Buttons */
+.btn-full {
+  width: 100%;
+  padding: 11px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn-full:hover {
+  background: var(--bg-card-hover);
+}
+.btn-full.accent {
+  background: var(--accent);
+  color: #06120e;
+  border-color: transparent;
+  box-shadow: 0 6px 20px var(--accent-glow);
+}
+.btn-full.accent:hover {
+  filter: brightness(1.08);
+}
+
+/* Toast Notification */
+#toast-container {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  background: rgba(16, 18, 25, 0.92);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--border-active);
+  color: var(--text-primary);
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 0.83rem;
+  font-weight: 500;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  animation: toastIn 0.25s var(--transition-smooth);
+}
+.toast.error {
+  border-color: rgba(248, 113, 113, 0.6);
+  color: #fecaca;
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Responsive Adjustments for Portrait / Mobile / Tablet */
+@media (max-width: 640px) {
+  #control-panel {
+    top: auto;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    width: auto;
+    height: 78dvh;
+  }
+  #control-panel.closed {
+    transform: translateY(calc(100% + 24px));
+  }
+  #quick-dock {
+    bottom: 14px;
+    padding: 6px 8px;
+    gap: 4px;
+  }
+  .dock-btn {
+    padding: 8px 11px;
+    font-size: 0.78rem;
+  }
+  .dock-btn span.hide-sm {
+    display: none;
+  }
+  .widget-slot {
+    max-width: 44vw;
+  }
+}
+
+</style>
+</head>
+<body>
+  <div id="ambient-stage">
+    <div id="theme-bg-layer"></div>
+
+    <div id="wallpaper-container">
+      <div id="wp-layer-0" class="wallpaper-layer"><img id="wp-img-0" class="wallpaper-img" alt="" /></div>
+      <div id="wp-layer-1" class="wallpaper-layer"><img id="wp-img-1" class="wallpaper-img" alt="" /></div>
+    </div>
+
+    <div id="brightness-overlay"></div>
+    <canvas id="particles-canvas"></canvas>
+    <div id="ambient-glow"></div>
+
+    <div id="decorative-lines" class="visible">
+      <div class="deco-corner deco-tl"></div>
+      <div class="deco-corner deco-tr"></div>
+      <div class="deco-corner deco-bl"></div>
+      <div class="deco-corner deco-br"></div>
+      <div class="deco-hairline-top"></div>
+      <div class="deco-hairline-bottom"></div>
+    </div>
+
+    <div id="widgets-layer">
+      <div id="slot-top-left" class="widget-slot slot-top-left"></div>
+      <div id="slot-top-right" class="widget-slot slot-top-right"></div>
+      <div id="slot-bottom-left" class="widget-slot slot-bottom-left"></div>
+      <div id="slot-bottom-right" class="widget-slot slot-bottom-right"></div>
+      <div id="slot-bottom-center" class="widget-slot slot-bottom-center"></div>
+    </div>
+
+    <div id="clock-wrapper" class="pos-center">
+      <div id="clock-display" class="clock-digital">00:00:00</div>
+      <div id="clock-meta"></div>
+    </div>
+  </div>
+
+  <!-- Floating Quick Dock -->
+  <div id="quick-dock">
+    <button id="btn-ambient-toggle" class="dock-btn primary">ENTER AMBIENT MODE</button>
+    <div class="dock-divider"></div>
+    <button id="btn-next-wp" class="dock-btn">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+      <span id="lbl-dock-next" class="hide-sm">ภาพถัดไป</span>
+    </button>
+    <button id="btn-open-settings" class="dock-btn">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span id="lbl-dock-settings">ตั้งค่า</span>
+    </button>
+  </div>
+
+  <!-- Studio Control Panel -->
+  <aside id="control-panel" class="closed" aria-label="Control Panel">
+    <div class="panel-header">
+      <div class="brand-title">
+        <span class="brand-name">Empty Screen Studio</span>
+        <span class="brand-sub">Ambient Display &amp; Live Wallpaper</span>
+      </div>
+      <button id="btn-close-panel" class="icon-btn" aria-label="Close">✕</button>
+    </div>
+
+    <nav class="panel-tabs">
+      <button class="tab-btn active" data-tab="general">GENERAL</button>
+      <button class="tab-btn" data-tab="wallpaper">WALLPAPER</button>
+      <button class="tab-btn" data-tab="clock">CLOCK</button>
+      <button class="tab-btn" data-tab="widgets">WIDGETS</button>
+      <button class="tab-btn" data-tab="display">DISPLAY</button>
+    </nav>
+
+    <div class="panel-body">
+      <!-- GENERAL TAB -->
+      <section id="pane-general" class="tab-pane active">
+        <div class="section-card">
+          <span class="section-label">Language &amp; Region</span>
+          <div class="control-row">
+            <span class="control-label">UI Language</span>
+            <select id="sel-ui-lang">
+              <option value="th">ภาษาไทย (TH)</option>
+              <option value="en">English (EN)</option>
+            </select>
+          </div>
+          <div class="control-row">
+            <span class="control-label">Weather City</span>
+            <select id="sel-city">
+              <option value="bangkok">Bangkok</option>
+              <option value="tokyo">Tokyo</option>
+              <option value="singapore">Singapore</option>
+              <option value="london">London</option>
+              <option value="newyork">New York</option>
+            </select>
+          </div>
+          <div class="control-row">
+            <span class="control-label">Temperature Unit</span>
+            <select id="sel-temp-unit">
+              <option value="C">Celsius (°C)</option>
+              <option value="F">Fahrenheit (°F)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <span class="section-label">Shortcuts &amp; System</span>
+          <p style="font-size:0.78rem;color:var(--text-secondary);line-height:1.5;">
+            <strong>F</strong> — Fullscreen Ambient Mode<br />
+            <strong>S</strong> — Toggle Settings Panel<br />
+            <strong>← / →</strong> — Previous / Next Wallpaper<br />
+            <strong>Tap Screen</strong> — Show/Hide Menu in Ambient Mode
+          </p>
+          <button id="btn-reset-settings" class="btn-full">Reset Settings to Default</button>
+        </div>
+      </section>
+
+      <!-- WALLPAPER TAB -->
+      <section id="pane-wallpaper" class="tab-pane">
+        <label id="upload-zone" class="upload-zone" for="file-upload-input">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <p id="lbl-upload-title">อัปโหลดภาพหรือ GIF เคลื่อนไหว</p>
+          <span id="lbl-upload-sub">รองรับ GIF, JPG, JPEG, PNG, WEBP</span>
+          <input id="file-upload-input" class="sr-only-input" type="file" accept="image/gif,image/jpeg,image/png,image/webp,image/*,.gif,.jpg,.jpeg,.png,.webp" multiple />
+        </label>
+
+        <div class="section-card">
+          <div class="control-row">
+            <span class="section-label">Wallpaper Library (IndexedDB)</span>
+            <button id="btn-clear-active-wp" class="seg-btn" style="padding:4px 10px;">Use Theme BG</button>
+          </div>
+          <div id="wallpaper-grid" class="wallpaper-grid"></div>
+        </div>
+
+        <div class="section-card">
+          <span class="section-label">Image Adjustments</span>
+          <div class="seg-group">
+            <button class="seg-btn" data-fit="contain">Fit</button>
+            <button class="seg-btn active" data-fit="cover">Fill</button>
+            <button class="seg-btn" data-fit="fill">Stretch</button>
+          </div>
+          <div class="control-col">
+            <div class="slider-header"><span>Zoom</span><span id="val-wp-zoom">100%</span></div>
+            <input id="rng-wp-zoom" type="range" min="0.5" max="2.5" step="0.05" value="1" />
+          </div>
+          <div class="control-col">
+            <div class="slider-header"><span>Position X</span><span id="val-wp-posx">50%</span></div>
+            <input id="rng-wp-posx" type="range" min="0" max="100" step="1" value="50" />
+          </div>
+          <div class="control-col">
+            <div class="slider-header"><span>Position Y</span><span id="val-wp-posy">50%</span></div>
+            <input id="rng-wp-posy" type="range" min="0" max="100" step="1" value="50" />
+          </div>
+          <div class="control-col">
+            <div class="slider-header"><span>Brightness</span><span id="val-wp-bright">100%</span></div>
+            <input id="rng-wp-bright" type="range" min="20" max="160" step="2" value="100" />
+          </div>
+          <div class="control-col">
+            <div class="slider-header"><span>Blur</span><span id="val-wp-blur">0px</span></div>
+            <input id="rng-wp-blur" type="range" min="0" max="24" step="1" value="0" />
+          </div>
+        </div>
+
+        <div class="section-card">
+          <span class="section-label">Wallpaper Playlist</span>
+          <div class="control-row">
+            <span class="control-label">Auto-Switch Playlist</span>
+            <label class="switch"><input id="chk-playlist-enabled" type="checkbox" /><span class="slider-toggle"></span></label>
+          </div>
+          <div class="control-row">
+            <span class="control-label">Interval</span>
+            <select id="sel-playlist-interval">
+              <option value="10">10 Seconds</option>
+              <option value="30">30 Seconds</option>
+              <option value="60">1 Minute</option>
+              <option value="300">5 Minutes</option>
+              <option value="900">15 Minutes</option>
+              <option value="1800">30 Minutes</option>
+            </select>
+          </div>
+          <div class="control-row">
+            <span class="control-label">Random Shuffle</span>
+            <label class="switch"><input id="chk-playlist-random" type="checkbox" /><span class="slider-toggle"></span></label>
+          </div>
+          <div class="control-row">
+            <span class="control-label">Loop Playlist</span>
+            <label class="switch"><input id="chk-playlist-loop" type="checkbox" checked /><span class="slider-toggle"></span></label>
+          </div>
+        </div>
+      </section>
+
+      <!-- CLOCK TAB -->
+      <section id="pane-clock" class="tab-pane">
+        <div class="section-card">
+          <span class="section-label">Clock Style &amp; Format</span>
+          <div class="control-row">
+            <span class="control-label">Style</span>
+            <select id="sel-clock-style">
+              <option value="digital">Digital Clock</option>
+              <option value="flip">Flip Clock</option>
+              <option value="minimal">Minimal Clock</option>
+              <option value="retro">Retro Clock</option>
+              <option value="pixel">Pixel Clock</option>
+              <option value="analog">Analog Clock</option>
+              <option value="led">LED Clock</option>
+            </select>
+          </div>
+          <div class="control-row">
+            <span class="control-label">24-Hour Format</span>
+            <label class="switch"><input id="chk-clock-24h" type="checkbox" checked /><span class="slider-toggle"></span></label>
+          </div>
+          <div class="control-row">
+            <span class="control-label">Show Seconds</span>
+            <label class="switch"><input id="chk-clock-sec" type="checkbox" checked /><span class="slider-toggle"></span></label>
+          </div>
+          <div class="control-row">
+            <span class="control-label">Show Date</span>
+            <label class="switch"><input id="chk-clock-date" type="checkbox" checked /><span class="slider-toggle"></span></label>
+          </div>
+          <div class="control-row">
+            <span class="control-label">Show Day Name</span>
+            <label class="switch"><input id="chk-clock-day" type="checkbox" checked /><span class="slider-toggle"></span></label>
+          </div>
+          <div class="control-row">
+            <span class="control-label">Month Language</span>
+            <select id="sel-clock-monthlang">
+              <option value="th">ภาษาไทย</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+          <div class="control-row">
+            <span class="control-label">Show Temperature</span>
+            <label class="switch"><input id="chk-clock-temp" type="checkbox" checked /><span class="slider-toggle"></span></label>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <span class="section-label">Position &amp; Appearance</span>
+          <div class="control-row">
+            <span class="control-label">Position</span>
+            <select id="sel-clock-pos">
+              <option value="center">Center</option>
+              <option value="top-center">Top Center</option>
+              <option value="bottom-center">Bottom Center</option>
+              <option value="top-left">Top Left</option>
+              <option value="top-right">Top Right</option>
+              <option value="bottom-left">Bottom Left</option>
+              <option value="bottom-right">Bottom Right</option>
+            </select>
+          </div>
+          <div class="control-row">
+            <span class="control-label">Font Color</span>
+            <input id="inp-clock-color" type="color" value="#f0f9ff" style="width:48px;height:30px;border:none;background:transparent;cursor:pointer;" />
+          </div>
+          <div class="control-col">
+            <div class="slider-header"><span>Size</span><span id="val-clock-size">100%</span></div>
+            <input id="rng-clock-size" type="range" min="0.5" max="1.6" step="0.05" value="1" />
+          </div>
+          <div class="control-col">
+            <div class="slider-header"><span>Opacity</span><span id="val-clock-opacity">100%</span></div>
+            <input id="rng-clock-opacity" type="range" min="0.15" max="1" step="0.05" value="1" />
+          </div>
+          <div class="control-col">
+            <div class="slider-header"><span>Shadow</span><span id="val-clock-shadow">16px</span></div>
+            <input id="rng-clock-shadow" type="range" min="0" max="48" step="2" value="16" />
+          </div>
+          <div class="control-col">
+            <div class="slider-header"><span>Glow</span><span id="val-clock-glow">18px</span></div>
+            <input id="rng-clock-glow" type="range" min="0" max="60" step="2" value="18" />
+          </div>
+        </div>
+      </section>
+
+      <!-- WIDGETS TAB -->
+      <section id="pane-widgets" class="tab-pane">
+        <div class="section-card">
+          <span class="section-label">Personal Message</span>
+          <div class="control-row">
+            <span class="control-label">Enable Message</span>
+            <label class="switch"><input id="chk-w-msg" type="checkbox" checked /><span class="slider-toggle"></span></label>
+          </div>
+          <input id="inp-w-msg" type="text" placeholder="Enter ambient quote or status..." />
+          <div class="control-row">
+            <span class="control-label">Position</span>
+            <select id="sel-w-msg-pos">
+              <option value="bottom-center">Bottom Center</option>
+              <option value="top-left">Top Left</option>
+              <option value="top-right">Top Right</option>
+              <option value="bottom-left">Bottom Left</option>
+              <option value="bottom-right">Bottom Right</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <span class="section-label">Screen Widgets</span>
+          <div class="control-row">
+            <span class="control-label">Weather Widget</span>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <select id="sel-w-weather-pos"><option value="top-left">Top-L</option><option value="top-right">Top-R</option><option value="bottom-left">Bot-L</option><option value="bottom-right">Bot-R</option></select>
+              <label class="switch"><input id="chk-w-weather" type="checkbox" checked /><span class="slider-toggle"></span></label>
+            </div>
+          </div>
+          <div class="control-row">
+            <span class="control-label">Battery Status</span>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <select id="sel-w-battery-pos"><option value="top-right">Top-R</option><option value="top-left">Top-L</option><option value="bottom-right">Bot-R</option><option value="bottom-left">Bot-L</option></select>
+              <label class="switch"><input id="chk-w-battery" type="checkbox" checked /><span class="slider-toggle"></span></label>
+            </div>
+          </div>
+          <div class="control-row">
+            <span class="control-label">World Clocks</span>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <select id="sel-w-world-pos"><option value="bottom-left">Bot-L</option><option value="bottom-right">Bot-R</option><option value="top-left">Top-L</option><option value="top-right">Top-R</option></select>
+              <label class="switch"><input id="chk-w-world" type="checkbox" /><span class="slider-toggle"></span></label>
+            </div>
+          </div>
+          <div class="control-row">
+            <span class="control-label">Music Visualizer</span>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <select id="sel-w-vis-pos"><option value="bottom-right">Bot-R</option><option value="bottom-left">Bot-L</option><option value="bottom-center">Bot-C</option></select>
+              <label class="switch"><input id="chk-w-vis" type="checkbox" /><span class="slider-toggle"></span></label>
+            </div>
+          </div>
+          <div class="control-row">
+            <span class="control-label">Use Microphone for Visualizer</span>
+            <label class="switch"><input id="chk-w-vis-mic" type="checkbox" /><span class="slider-toggle"></span></label>
+          </div>
+          <div class="control-row">
+            <span class="control-label">Decorative Frame Lines</span>
+            <label class="switch"><input id="chk-w-lines" type="checkbox" checked /><span class="slider-toggle"></span></label>
+          </div>
+        </div>
+      </section>
+
+      <!-- DISPLAY TAB -->
+      <section id="pane-display" class="tab-pane">
+        <button id="btn-panel-ambient" class="btn-full accent">ENTER AMBIENT MODE</button>
+
+        <div class="section-card">
+          <span class="section-label">Display &amp; Animations</span>
+          <div class="control-col">
+            <div class="slider-header"><span>Screen Dimmer</span><span id="val-dimmer">0%</span></div>
+            <input id="rng-dimmer" type="range" min="0" max="80" step="2" value="0" />
+          </div>
+          <div class="control-row">
+            <span class="control-label">Floating Particles</span>
+            <label class="switch"><input id="chk-anim-particles" type="checkbox" checked /><span class="slider-toggle"></span></label>
+          </div>
+          <div class="control-row">
+            <span class="control-label">Ambient Glow</span>
+            <label class="switch"><input id="chk-anim-glow" type="checkbox" checked /><span class="slider-toggle"></span></label>
+          </div>
+          <div class="control-row">
+            <span class="control-label">Moving Gradient</span>
+            <label class="switch"><input id="chk-anim-gradient" type="checkbox" checked /><span class="slider-toggle"></span></label>
+          </div>
+          <div class="control-row">
+            <span class="control-label">Subtle Breathing Zoom</span>
+            <label class="switch"><input id="chk-anim-breathe" type="checkbox" /><span class="slider-toggle"></span></label>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <span class="section-label">10 Preset Themes</span>
+          <div id="themes-grid" class="themes-grid"></div>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <div id="toast-container"></div>
+
+  <script>
+/**
+ * IndexedDB & Safe LocalStorage Persistence Layer
+ * Stores user-uploaded GIF/JPG/PNG/WEBP blobs in IndexedDB (with automatic in-memory fallback if IndexedDB is blocked)
+ * and settings in localStorage.
+ */
+const DB_NAME = 'empty_screen_studio_db';
+const DB_VERSION = 1;
+const STORE_WALLPAPERS = 'wallpapers';
+const SETTINGS_KEY = 'empty_screen_studio_settings_v1';
+
+const StudioStorage = (() => {
+  let dbPromise = null;
+  let useMemoryFallback = false;
+  let memoryWallpapers = [];
+
+  function openDB() {
+    if (useMemoryFallback) {
+      return Promise.reject(new Error('MEMORY_FALLBACK'));
+    }
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve, reject) => {
+      try {
+        if (!window.indexedDB) {
+          useMemoryFallback = true;
+          reject(new Error('MEMORY_FALLBACK'));
+          return;
+        }
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_WALLPAPERS)) {
+            const store = db.createObjectStore(STORE_WALLPAPERS, { keyPath: 'id' });
+            store.createIndex('createdAt', 'createdAt', { unique: false });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => {
+          useMemoryFallback = true;
+          reject(new Error('MEMORY_FALLBACK'));
+        };
+      } catch (err) {
+        useMemoryFallback = true;
+        reject(new Error('MEMORY_FALLBACK'));
+      }
+    });
+    return dbPromise;
+  }
+
+  async function addWallpaper(file) {
+    const allowedTypes = ['image/gif', 'image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    const nameParts = (file.name || '').split('.');
+    const ext = nameParts.length > 1 ? nameParts.pop().toLowerCase() : '';
+    const allowedExts = ['gif', 'jpg', 'jpeg', 'png', 'webp'];
+    const mime = (file.type || '').toLowerCase();
+
+    if (!allowedTypes.includes(mime) && !allowedExts.includes(ext) && !mime.startsWith('image/')) {
+      throw new Error(`ไม่รองรับไฟล์ประเภทนี้: ${file.name || mime}`);
+    }
+
+    // Validate image decodability before saving
+    await validateImageBlob(file);
+
+    const id = 'wp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+    const resolvedExt = ext === 'jpeg' ? 'jpg' : (ext || (mime.split('/')[1] || 'png'));
+    const record = {
+      id,
+      name: file.name || `wallpaper.${resolvedExt}`,
+      type: mime || `image/${resolvedExt === 'jpg' ? 'jpeg' : resolvedExt}`,
+      ext: resolvedExt,
+      size: file.size,
+      blob: file,
+      createdAt: Date.now()
+    };
+
+    try {
+      const db = await openDB();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_WALLPAPERS, 'readwrite');
+        const store = tx.objectStore(STORE_WALLPAPERS);
+        const req = store.put(record);
+        req.onsuccess = () => resolve(record);
+        req.onerror = () => reject(req.error || new Error('Failed to save wallpaper'));
+      });
+    } catch (err) {
+      useMemoryFallback = true;
+      memoryWallpapers.unshift(record);
+      return record;
+    }
+  }
+
+  function validateImageBlob(blob) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        if (img.naturalWidth === 0 || img.naturalHeight === 0) {
+          reject(new Error('ไฟล์ภาพมีขนาดไม่ถูกต้อง'));
+        } else {
+          resolve(true);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('ไม่สามารถเปิดไฟล์ภาพได้ ไฟล์อาจเสียหายหรือไม่รองรับ'));
+      };
+      img.src = url;
+    });
+  }
+
+  async function getAllWallpapers() {
+    try {
+      const db = await openDB();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_WALLPAPERS, 'readonly');
+        const store = tx.objectStore(STORE_WALLPAPERS);
+        const req = store.getAll();
+        req.onsuccess = () => {
+          const items = (req.result || []).sort((a, b) => b.createdAt - a.createdAt);
+          resolve(items);
+        };
+        req.onerror = () => reject(req.error || new Error('Failed to read wallpapers'));
+      });
+    } catch (err) {
+      useMemoryFallback = true;
+      return [...memoryWallpapers].sort((a, b) => b.createdAt - a.createdAt);
+    }
+  }
+
+  async function getWallpaper(id) {
+    try {
+      const db = await openDB();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_WALLPAPERS, 'readonly');
+        const store = tx.objectStore(STORE_WALLPAPERS);
+        const req = store.get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    } catch (err) {
+      return memoryWallpapers.find(w => w.id === id) || null;
+    }
+  }
+
+  async function deleteWallpaper(id) {
+    try {
+      const db = await openDB();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_WALLPAPERS, 'readwrite');
+        const store = tx.objectStore(STORE_WALLPAPERS);
+        const req = store.delete(id);
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => reject(req.error);
+      });
+    } catch (err) {
+      memoryWallpapers = memoryWallpapers.filter(w => w.id !== id);
+      return true;
+    }
+  }
+
+  function isUsingMemoryFallback() {
+    return useMemoryFallback;
+  }
+
+  function saveSettings(settings) {
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    } catch (err) {
+      console.warn('localStorage write failed:', err);
+    }
+  }
+
+  function loadSettings(defaults) {
+    try {
+      const raw = localStorage.getItem(SETTINGS_KEY);
+      if (!raw) return structuredClone(defaults);
+      const parsed = JSON.parse(raw);
+      return deepMerge(structuredClone(defaults), parsed);
+    } catch (err) {
+      console.warn('localStorage read failed:', err);
+      return structuredClone(defaults);
+    }
+  }
+
+  function deepMerge(target, source) {
+    if (!source || typeof source !== 'object') return target;
+    for (const key of Object.keys(source)) {
+      if (source[key] && typeof source[key] === 'object' && !Array.isArray(source[key])) {
+        if (!target[key] || typeof target[key] !== 'object') target[key] = {};
+        deepMerge(target[key], source[key]);
+      } else {
+        target[key] = source[key];
+      }
+    }
+    return target;
+  }
+
+  return {
+    addWallpaper,
+    getAllWallpapers,
+    getWallpaper,
+    deleteWallpaper,
+    isUsingMemoryFallback,
+    saveSettings,
+    loadSettings
+  };
+})();
+
+</script>
+  <script>
+/**
+ * 10 Curated Preset Themes for Empty Screen Studio
+ * Each theme defines background gradient, accent, clock style, clock color, glow, and particle style.
+ */
+const PRESET_THEMES = [
+  {
+    id: 'midnight-city',
+    name: 'Midnight City',
+    subtitle: 'Indigo Skyline & Cyan',
+    gradient: 'radial-gradient(circle at 20% 20%, #1b2845 0%, #0d1321 48%, #05070d 100%)',
+    accent: '#38bdf8',
+    accentGlow: 'rgba(56, 189, 248, 0.36)',
+    clockStyle: 'digital',
+    clockColor: '#f0f9ff',
+    clockGlow: 18,
+    particleType: 'dust',
+    particleColor: '#7dd3fc'
+  },
+  {
+    id: 'ocean-dream',
+    name: 'Ocean Dream',
+    subtitle: 'Abyssal Teal & Mist',
+    gradient: 'linear-gradient(135deg, #041c2c 0%, #0a3648 45%, #061826 100%)',
+    accent: '#2dd4bf',
+    accentGlow: 'rgba(45, 212, 191, 0.32)',
+    clockStyle: 'minimal',
+    clockColor: '#e6fffa',
+    clockGlow: 14,
+    particleType: 'bubbles',
+    particleColor: '#5eead4'
+  },
+  {
+    id: 'rainy-window',
+    name: 'Rainy Window',
+    subtitle: 'Slate Mood & Rain',
+    gradient: 'linear-gradient(180deg, #161d26 0%, #1f2937 55%, #0b0f17 100%)',
+    accent: '#93c5fd',
+    accentGlow: 'rgba(147, 197, 253, 0.28)',
+    clockStyle: 'analog',
+    clockColor: '#e2e8f0',
+    clockGlow: 8,
+    particleType: 'rain',
+    particleColor: '#bae6fd'
+  },
+  {
+    id: 'retro-windows',
+    name: 'Retro Windows',
+    subtitle: 'Classic 90s Teal CRT',
+    gradient: 'linear-gradient(145deg, #003b3b 0%, #005858 50%, #002329 100%)',
+    accent: '#5eead4',
+    accentGlow: 'rgba(94, 234, 212, 0.30)',
+    clockStyle: 'retro',
+    clockColor: '#a7f3d0',
+    clockGlow: 12,
+    particleType: 'dust',
+    particleColor: '#99f6e4'
+  },
+  {
+    id: 'cyberpunk-night',
+    name: 'Cyberpunk Night',
+    subtitle: 'Neon Magenta & Cyber',
+    gradient: 'radial-gradient(circle at 80% 15%, #3b0764 0%, #17082e 45%, #06030f 100%)',
+    accent: '#f472b6',
+    accentGlow: 'rgba(244, 114, 182, 0.45)',
+    clockStyle: 'led',
+    clockColor: '#f9a8d4',
+    clockGlow: 32,
+    particleType: 'embers',
+    particleColor: '#22d3ee'
+  },
+  {
+    id: 'japanese-minimal',
+    name: 'Japanese Minimal',
+    subtitle: 'Sumi Ink & Warm Paper',
+    gradient: 'radial-gradient(circle at 50% 35%, #23201e 0%, #141210 60%, #0a0908 100%)',
+    accent: '#e7e5e4',
+    accentGlow: 'rgba(231, 229, 228, 0.20)',
+    clockStyle: 'minimal',
+    clockColor: '#fafaf9',
+    clockGlow: 4,
+    particleType: 'sakura',
+    particleColor: '#fbcfe8'
+  },
+  {
+    id: 'space-galaxy',
+    name: 'Space Galaxy',
+    subtitle: 'Deep Cosmos Starfield',
+    gradient: 'radial-gradient(ellipse at 30% 40%, #1e1b4b 0%, #09071a 55%, #020206 100%)',
+    accent: '#a78bfa',
+    accentGlow: 'rgba(167, 139, 250, 0.40)',
+    clockStyle: 'digital',
+    clockColor: '#ede9fe',
+    clockGlow: 22,
+    particleType: 'stars',
+    particleColor: '#e0e7ff'
+  },
+  {
+    id: 'vintage-clock',
+    name: 'Vintage Clock',
+    subtitle: 'Warm Espresso & Brass',
+    gradient: 'radial-gradient(circle at 50% 50%, #2a1f16 0%, #17100b 65%, #0b0705 100%)',
+    accent: '#f59e0b',
+    accentGlow: 'rgba(245, 158, 11, 0.30)',
+    clockStyle: 'analog',
+    clockColor: '#fde68a',
+    clockGlow: 10,
+    particleType: 'embers',
+    particleColor: '#fcd34d'
+  },
+  {
+    id: 'pixel-night',
+    name: 'Pixel Night',
+    subtitle: '8-Bit Arcade Twilight',
+    gradient: 'linear-gradient(180deg, #1b113a 0%, #120b29 60%, #070412 100%)',
+    accent: '#4ade80',
+    accentGlow: 'rgba(74, 222, 128, 0.38)',
+    clockStyle: 'pixel',
+    clockColor: '#86efac',
+    clockGlow: 16,
+    particleType: 'stars',
+    particleColor: '#4ade80'
+  },
+  {
+    id: 'luxury-dark',
+    name: 'Luxury Dark',
+    subtitle: 'Obsidian & Champagne Gold',
+    gradient: 'radial-gradient(circle at 50% 30%, #1c1917 0%, #0c0a09 65%, #030303 100%)',
+    accent: '#eab308',
+    accentGlow: 'rgba(234, 179, 8, 0.28)',
+    clockStyle: 'flip',
+    clockColor: '#fef08a',
+    clockGlow: 12,
+    particleType: 'dust',
+    particleColor: '#fde047'
+  }
+];
+
+</script>
+  <script>
+/**
+ * Real-Time Clock Renderer
+ * Supports 7 styles: digital, flip, minimal, retro, pixel, analog, led
+ * Supports Thai / English date & day formatting, 12/24h, seconds toggle, temperature display.
+ */
+const ClockEngine = (() => {
+  const MONTHS_TH = [
+    'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+    'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+  ];
+  const MONTHS_EN = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+  const DAYS_TH = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+  const DAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+  let lastFlipValues = { hh: '', mm: '', ss: '' };
+
+  function pad(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function formatTimeParts(now, is24h) {
+    let h = now.getHours();
+    const m = now.getMinutes();
+    const s = now.getSeconds();
+    let ampm = '';
+    if (!is24h) {
+      ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+    }
+    return {
+      hh: pad(h),
+      mm: pad(m),
+      ss: pad(s),
+      ampm,
+      hRaw: now.getHours(),
+      mRaw: m,
+      sRaw: s
+    };
+  }
+
+  function formatDateLine(now, cfg) {
+    const lang = cfg.monthLang || 'en';
+    const dayIdx = now.getDay();
+    const dayNum = now.getDate();
+    const monthIdx = now.getMonth();
+    const year = lang === 'th' ? now.getFullYear() + 543 : now.getFullYear();
+
+    const parts = [];
+    if (cfg.showDayName) {
+      parts.push(lang === 'th' ? `วัน${DAYS_TH[dayIdx]}` : DAYS_EN[dayIdx]);
+    }
+    if (cfg.showDate) {
+      const monthName = lang === 'th' ? MONTHS_TH[monthIdx] : MONTHS_EN[monthIdx];
+      parts.push(`${dayNum} ${monthName} ${year}`);
+    }
+    return parts.join(lang === 'th' ? ' ' : ', ');
+  }
+
+  function renderAnalogSVG(parts, cfg) {
+    const secDeg = parts.sRaw * 6;
+    const minDeg = parts.mRaw * 6 + parts.sRaw * 0.1;
+    const hrDeg = ((parts.hRaw % 12) * 30) + parts.mRaw * 0.5;
+    const color = cfg.color || '#ffffff';
+
+    let ticks = '';
+    for (let i = 0; i < 12; i++) {
+      const angle = i * 30;
+      const isMajor = i % 3 === 0;
+      ticks += `<line x1="100" y1="${isMajor ? 10 : 12}" x2="100" y2="${isMajor ? 22 : 18}" stroke="${color}" stroke-width="${isMajor ? 2.6 : 1.3}" stroke-opacity="${isMajor ? 0.9 : 0.45}" stroke-linecap="round" transform="rotate(${angle} 100 100)" />`;
+    }
+
+    const secondHand = cfg.showSeconds
+      ? `<line x1="100" y1="114" x2="100" y2="24" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" transform="rotate(${secDeg} 100 100)" />`
+      : '';
+
+    return `
+      <svg class="clock-analog-svg" viewBox="0 0 200 200" aria-label="Analog Clock">
+        <circle cx="100" cy="100" r="94" fill="rgba(10,12,18,0.35)" stroke="${color}" stroke-opacity="0.24" stroke-width="2" />
+        ${ticks}
+        <line x1="100" y1="104" x2="100" y2="48" stroke="${color}" stroke-width="4.5" stroke-linecap="round" transform="rotate(${hrDeg} 100 100)" />
+        <line x1="100" y1="106" x2="100" y2="30" stroke="${color}" stroke-width="2.8" stroke-linecap="round" transform="rotate(${minDeg} 100 100)" />
+        ${secondHand}
+        <circle cx="100" cy="100" r="4.5" fill="var(--accent)" />
+      </svg>
+    `;
+  }
+
+  function renderFlipHTML(parts, cfg) {
+    const flipH = lastFlipValues.hh !== parts.hh ? 'flipping' : '';
+    const flipM = lastFlipValues.mm !== parts.mm ? 'flipping' : '';
+    const flipS = lastFlipValues.ss !== parts.ss ? 'flipping' : '';
+    lastFlipValues = { hh: parts.hh, mm: parts.mm, ss: parts.ss };
+
+    const secBlock = cfg.showSeconds
+      ? `<span class="flip-sep">:</span><div class="flip-card ${flipS}">${parts.ss}</div>`
+      : '';
+    const ampmBlock = !cfg.is24h
+      ? `<span class="ampm" style="font-size:1.1rem;margin-left:8px;opacity:0.75;">${parts.ampm}</span>`
+      : '';
+
+    return `
+      <div class="clock-flip">
+        <div class="flip-card ${flipH}">${parts.hh}</div>
+        <span class="flip-sep">:</span>
+        <div class="flip-card ${flipM}">${parts.mm}</div>
+        ${secBlock}
+        ${ampmBlock}
+      </div>
+    `;
+  }
+
+  function render(displayEl, metaEl, wrapperEl, settings, weatherTempText) {
+    const cfg = settings.clock;
+    const now = new Date();
+    const parts = formatTimeParts(now, cfg.is24h);
+
+    // Positioning & Visuals
+    wrapperEl.className = `pos-${cfg.position || 'center'}`;
+    wrapperEl.style.opacity = cfg.opacity;
+    wrapperEl.style.transform = `${getBaseTransform(cfg.position)} scale(${cfg.size})`;
+
+    const glowPx = cfg.glow || 0;
+    const shadowPx = cfg.shadow || 0;
+    const color = cfg.color || '#ffffff';
+
+    displayEl.style.color = color;
+    displayEl.style.textShadow = [
+      shadowPx > 0 ? `0 ${Math.round(shadowPx * 0.4)}px ${shadowPx}px rgba(0,0,0,0.75)` : '',
+      glowPx > 0 ? `0 0 ${glowPx}px ${color}` : ''
+    ].filter(Boolean).join(', ') || 'none';
+
+    const style = cfg.style || 'digital';
+    displayEl.className = `clock-${style}`;
+
+    if (style === 'analog') {
+      displayEl.innerHTML = renderAnalogSVG(parts, cfg);
+    } else if (style === 'flip') {
+      displayEl.innerHTML = renderFlipHTML(parts, cfg);
+    } else {
+      const timeStr = cfg.showSeconds
+        ? `${parts.hh}:${parts.mm}:${parts.ss}`
+        : `${parts.hh}:${parts.mm}`;
+      const ampmHtml = !cfg.is24h ? `<span class="ampm">${parts.ampm}</span>` : '';
+      displayEl.innerHTML = `${timeStr}${ampmHtml}`;
+    }
+
+    // Meta line: Date, Day, Temperature
+    const dateStr = formatDateLine(now, cfg);
+    const metaParts = [];
+    if (dateStr) metaParts.push(`<span>${dateStr}</span>`);
+    if (cfg.showTemp && weatherTempText) {
+      metaParts.push(`<span style="color: var(--accent); font-weight: 500;">${weatherTempText}</span>`);
+    }
+    metaEl.style.color = color;
+    metaEl.innerHTML = metaParts.join('<span style="opacity:0.4">•</span>');
+    metaEl.style.display = metaParts.length ? 'flex' : 'none';
+  }
+
+  function getBaseTransform(pos) {
+    switch (pos) {
+      case 'top-left':
+      case 'bottom-left':
+        return pos === 'bottom-left' ? 'translate(0, -100%)' : 'translate(0, 0)';
+      case 'top-right':
+        return 'translate(-100%, 0)';
+      case 'bottom-right':
+        return 'translate(-100%, -100%)';
+      case 'top-center':
+        return 'translate(-50%, 0)';
+      case 'bottom-center':
+        return 'translate(-50%, -100%)';
+      default:
+        return 'translate(-50%, -50%)';
+    }
+  }
+
+  return { render };
+})();
+
+</script>
+  <script>
+/**
+ * Lightweight GPU-friendly Particle Engine
+ * Supports: dust, stars, rain, embers, bubbles, sakura
+ * Automatically pauses when tab is hidden to save battery and prevent iPad overheating.
+ */
+const ParticleEngine = (() => {
+  let canvas, ctx;
+  let particles = [];
+  let rafId = null;
+  let enabled = true;
+  let type = 'dust';
+  let color = '#ffffff';
+  let width = 0;
+  let height = 0;
+
+  function init(canvasEl) {
+    canvas = canvasEl;
+    ctx = canvas.getContext('2d', { alpha: true });
+    resize();
+    window.addEventListener('resize', resize);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        stop();
+      } else if (enabled) {
+        start();
+      }
+    });
+  }
+
+  function resize() {
+    if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    rebuildParticles();
+  }
+
+  function getCountForType(t) {
+    const areaFactor = Math.min(1.2, Math.max(0.5, (width * height) / (1280 * 800)));
+    if (t === 'rain') return Math.round(55 * areaFactor);
+    if (t === 'stars') return Math.round(65 * areaFactor);
+    return Math.round(32 * areaFactor);
+  }
+
+  function createParticle(randomY = true) {
+    const y = randomY ? Math.random() * height : (type === 'embers' || type === 'bubbles' ? height + 10 : -10);
+    const x = Math.random() * width;
+
+    if (type === 'rain') {
+      return {
+        x, y,
+        vx: -1.2,
+        vy: 7 + Math.random() * 6,
+        len: 12 + Math.random() * 14,
+        alpha: 0.15 + Math.random() * 0.3
+      };
+    }
+    if (type === 'stars') {
+      return {
+        x, y,
+        r: 0.8 + Math.random() * 1.8,
+        alpha: Math.random(),
+        twinkle: (Math.random() * 0.02 + 0.005) * (Math.random() < 0.5 ? 1 : -1),
+        vx: (Math.random() - 0.5) * 0.06,
+        vy: (Math.random() - 0.5) * 0.06
+      };
+    }
+    if (type === 'embers' || type === 'bubbles') {
+      return {
+        x, y,
+        r: 1.5 + Math.random() * 3.2,
+        vx: (Math.random() - 0.5) * 0.5,
+        vy: -(0.4 + Math.random() * 1.1),
+        alpha: 0.25 + Math.random() * 0.45
+      };
+    }
+    if (type === 'sakura') {
+      return {
+        x, y,
+        r: 2.5 + Math.random() * 3.5,
+        vx: 0.4 + Math.random() * 0.6,
+        vy: 0.6 + Math.random() * 0.9,
+        alpha: 0.35 + Math.random() * 0.4,
+        phase: Math.random() * Math.PI * 2
+      };
+    }
+    // dust default
+    return {
+      x, y,
+      r: 1 + Math.random() * 2.2,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: (Math.random() - 0.5) * 0.25,
+      alpha: 0.18 + Math.random() * 0.38
+    };
+  }
+
+  function rebuildParticles() {
+    const count = getCountForType(type);
+    particles = [];
+    for (let i = 0; i < count; i++) {
+      particles.push(createParticle(true));
+    }
+  }
+
+  function configure(isEnabled, newType, newColor) {
+    enabled = isEnabled;
+    const typeChanged = type !== (newType || 'dust');
+    type = newType || 'dust';
+    color = newColor || '#ffffff';
+
+    if (!enabled) {
+      stop();
+      if (ctx) ctx.clearRect(0, 0, width, height);
+      return;
+    }
+    if (typeChanged || particles.length === 0) {
+      rebuildParticles();
+    }
+    start();
+  }
+
+  function start() {
+    if (rafId || !enabled || document.hidden) return;
+    const loop = () => {
+      updateAndDraw();
+      rafId = requestAnimationFrame(loop);
+    };
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function stop() {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  function updateAndDraw() {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = color;
+    ctx.strokeStyle = color;
+
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+
+      if (type === 'rain') {
+        p.x += p.vx;
+        p.y += p.vy;
+        ctx.globalAlpha = p.alpha;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x + p.vx * 1.6, p.y + p.len);
+        ctx.stroke();
+        if (p.y > height + 20) {
+          particles[i] = createParticle(false);
+        }
+      } else if (type === 'stars') {
+        p.alpha += p.twinkle;
+        if (p.alpha >= 0.9 || p.alpha <= 0.1) p.twinkle *= -1;
+        p.x += p.vx;
+        p.y += p.vy;
+        ctx.globalAlpha = Math.max(0.05, Math.min(0.95, p.alpha));
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (type === 'sakura') {
+        p.phase += 0.025;
+        p.x += p.vx + Math.sin(p.phase) * 0.45;
+        p.y += p.vy;
+        ctx.globalAlpha = p.alpha;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, p.r, p.r * 0.55, p.phase, 0, Math.PI * 2);
+        ctx.fill();
+        if (p.y > height + 15 || p.x > width + 15) {
+          particles[i] = createParticle(false);
+        }
+      } else {
+        p.x += p.vx;
+        p.y += p.vy;
+        ctx.globalAlpha = p.alpha;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (type === 'embers' || type === 'bubbles') {
+          if (p.y < -15) particles[i] = createParticle(false);
+        } else {
+          if (p.x < -10) p.x = width + 10;
+          if (p.x > width + 10) p.x = -10;
+          if (p.y < -10) p.y = height + 10;
+          if (p.y > height + 10) p.y = -10;
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  return { init, configure };
+})();
+
+</script>
+  <script>
+/**
+ * Ambient Widgets Engine
+ * Handles Personal Message, Battery Status, Multi-Timezone World Clock,
+ * Music Visualizer (Ambient Harmonic / Optional Microphone Input), Decorative Lines, and Weather (Open-Meteo).
+ */
+const WidgetEngine = (() => {
+  const CITIES = {
+    bangkok: { name: 'Bangkok', lat: 13.7563, lon: 100.5018, tz: 'Asia/Bangkok' },
+    tokyo: { name: 'Tokyo', lat: 35.6762, lon: 139.6503, tz: 'Asia/Tokyo' },
+    london: { name: 'London', lat: 51.5074, lon: -0.1278, tz: 'Europe/London' },
+    newyork: { name: 'New York', lat: 40.7128, lon: -74.0060, tz: 'America/New_York' },
+    singapore: { name: 'Singapore', lat: 1.3521, lon: 103.8198, tz: 'Asia/Singapore' }
+  };
+
+  let batteryRef = null;
+  let batteryInfo = { supported: false, level: 1, charging: false };
+  let weatherData = null;
+  let weatherTimer = null;
+  let visTimer = null;
+  let audioCtx = null;
+  let analyser = null;
+  let micStream = null;
+  let visPhase = 0;
+
+  async function initBattery() {
+    if (typeof navigator.getBattery === 'function') {
+      try {
+        batteryRef = await navigator.getBattery();
+        batteryInfo = {
+          supported: true,
+          level: batteryRef.level,
+          charging: batteryRef.charging
+        };
+        batteryRef.addEventListener('levelchange', () => {
+          batteryInfo.level = batteryRef.level;
+        });
+        batteryRef.addEventListener('chargingchange', () => {
+          batteryInfo.charging = batteryRef.charging;
+        });
+      } catch (e) {
+        batteryInfo.supported = false;
+      }
+    }
+  }
+
+  async function fetchWeather(cityKey, unit) {
+    const city = CITIES[cityKey] || CITIES.bangkok;
+    const tempUnit = unit === 'F' ? 'fahrenheit' : 'celsius';
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,relative_humidity_2m,weather_code&temperature_unit=${tempUnit}`;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Weather API error');
+      const data = await res.json();
+      const cur = data.current;
+      weatherData = {
+        city: city.name,
+        temp: Math.round(cur.temperature_2m),
+        unit: unit === 'F' ? '°F' : '°C',
+        humidity: cur.relative_humidity_2m,
+        label: decodeWeatherCode(cur.weather_code),
+        error: false
+      };
+    } catch (err) {
+      weatherData = {
+        city: city.name,
+        temp: null,
+        unit: unit === 'F' ? '°F' : '°C',
+        label: 'Offline / Unavailable',
+        error: true
+      };
+    }
+    return weatherData;
+  }
+
+  function decodeWeatherCode(code) {
+    if (code === 0) return 'Clear Sky';
+    if (code <= 3) return 'Partly Cloudy';
+    if (code <= 48) return 'Foggy';
+    if (code <= 67) return 'Rain';
+    if (code <= 77) return 'Snow';
+    if (code <= 82) return 'Showers';
+    if (code >= 95) return 'Thunderstorm';
+    return 'Cloudy';
+  }
+
+  function getWeatherTempText() {
+    if (!weatherData || weatherData.temp === null) return '';
+    return `${weatherData.temp}${weatherData.unit}`;
+  }
+
+  function startWeatherPolling(cityKey, unit) {
+    fetchWeather(cityKey, unit);
+    if (weatherTimer) clearInterval(weatherTimer);
+    weatherTimer = setInterval(() => fetchWeather(cityKey, unit), 15 * 60 * 1000);
+  }
+
+  async function toggleMicVisualizer(enableMic) {
+    if (!enableMic) {
+      if (micStream) {
+        micStream.getTracks().forEach(t => t.stop());
+        micStream = null;
+      }
+      analyser = null;
+      return false;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      micStream = stream;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = audioCtx.createMediaStreamSource(stream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 32;
+      src.connect(analyser);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function renderWidgets(settings) {
+    const w = settings.widgets;
+    const slots = {
+      'top-left': document.getElementById('slot-top-left'),
+      'top-right': document.getElementById('slot-top-right'),
+      'bottom-left': document.getElementById('slot-bottom-left'),
+      'bottom-right': document.getElementById('slot-bottom-right'),
+      'bottom-center': document.getElementById('slot-bottom-center')
+    };
+
+    Object.values(slots).forEach(el => { if (el) el.innerHTML = ''; });
+
+    // Decorative Lines
+    const deco = document.getElementById('decorative-lines');
+    if (deco) {
+      deco.classList.toggle('visible', !!w.decorativeLines);
+    }
+
+    // Personal Message
+    if (w.personalMessage && w.personalMessageText.trim()) {
+      const slot = slots[w.personalMessagePos || 'bottom-center'];
+      if (slot) {
+        const card = document.createElement('div');
+        card.className = 'widget-card widget-personal-msg';
+        card.textContent = w.personalMessageText;
+        slot.appendChild(card);
+      }
+    }
+
+    // Weather Widget
+    if (w.weather) {
+      const slot = slots[w.weatherPos || 'top-left'];
+      if (slot) {
+        const card = document.createElement('div');
+        card.className = 'widget-card widget-weather';
+        if (weatherData && weatherData.temp !== null) {
+          card.innerHTML = `
+            <div class="weather-temp">${weatherData.temp}${weatherData.unit}</div>
+            <div class="weather-meta">
+              <strong style="color:var(--text-primary);font-weight:600">${weatherData.city}</strong>
+              <span>${weatherData.label} • ${weatherData.humidity}% RH</span>
+            </div>
+          `;
+        } else {
+          card.innerHTML = `
+            <div class="weather-meta">
+              <strong style="color:var(--text-primary)">${weatherData ? weatherData.city : 'Weather'}</strong>
+              <span>${weatherData ? weatherData.label : 'Loading...'}</span>
+            </div>
+          `;
+        }
+        slot.appendChild(card);
+      }
+    }
+
+    // Battery Widget
+    if (w.battery) {
+      const slot = slots[w.batteryPos || 'top-right'];
+      if (slot) {
+        const card = document.createElement('div');
+        card.className = 'widget-card widget-battery';
+        if (batteryInfo.supported) {
+          const pct = Math.round(batteryInfo.level * 100);
+          card.innerHTML = `
+            <div class="battery-bar"><div class="battery-fill" style="width:${pct}%"></div></div>
+            <span>${pct}%${batteryInfo.charging ? ' ⚡' : ''}</span>
+          `;
+        } else {
+          card.innerHTML = `<span style="color:var(--text-secondary);font-size:0.78rem;">Battery API N/A</span>`;
+        }
+        slot.appendChild(card);
+      }
+    }
+
+    // World Clock Widget
+    if (w.worldClock) {
+      const slot = slots[w.worldClockPos || 'bottom-left'];
+      if (slot) {
+        const now = new Date();
+        const itemsHtml = ['tokyo', 'london', 'newyork'].map(k => {
+          const c = CITIES[k];
+          const tStr = new Intl.DateTimeFormat('en-GB', {
+            timeZone: c.tz,
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: !settings.clock.is24h
+          }).format(now);
+          return `<div class="world-item"><span class="world-city">${c.name}</span><span class="world-time">${tStr}</span></div>`;
+        }).join('');
+        const card = document.createElement('div');
+        card.className = 'widget-card widget-world-grid';
+        card.innerHTML = itemsHtml;
+        slot.appendChild(card);
+      }
+    }
+
+    // Music Visualizer Widget
+    if (w.visualizer) {
+      const slot = slots[w.visualizerPos || 'bottom-right'];
+      if (slot) {
+        const card = document.createElement('div');
+        card.className = 'widget-card widget-visualizer';
+        card.id = 'visualizer-card';
+        for (let i = 0; i < 12; i++) {
+          const bar = document.createElement('div');
+          bar.className = 'vis-bar';
+          card.appendChild(bar);
+        }
+        slot.appendChild(card);
+      }
+      startVisualizerLoop();
+    } else {
+      stopVisualizerLoop();
+    }
+  }
+
+  function startVisualizerLoop() {
+    if (visTimer) return;
+    const dataArray = analyser ? new Uint8Array(analyser.frequencyBinCount) : null;
+    visTimer = setInterval(() => {
+      if (document.hidden) return;
+      const card = document.getElementById('visualizer-card');
+      if (!card) return;
+      const bars = card.children;
+      if (analyser && dataArray) {
+        analyser.getByteFrequencyData(dataArray);
+        for (let i = 0; i < bars.length; i++) {
+          const val = dataArray[i % dataArray.length] || 0;
+          const h = Math.max(15, Math.min(100, (val / 255) * 100));
+          bars[i].style.height = `${h}%`;
+        }
+      } else {
+        visPhase += 0.28;
+        for (let i = 0; i < bars.length; i++) {
+          const h = 25 + Math.abs(Math.sin(visPhase + i * 0.55)) * 68;
+          bars[i].style.height = `${Math.round(h)}%`;
+        }
+      }
+    }, 95);
+  }
+
+  function stopVisualizerLoop() {
+    if (visTimer) {
+      clearInterval(visTimer);
+      visTimer = null;
+    }
+  }
+
+  return {
+    initBattery,
+    startWeatherPolling,
+    fetchWeather,
+    getWeatherTempText,
+    toggleMicVisualizer,
+    renderWidgets
+  };
+})();
+
+</script>
+  <script>
+/**
+ * Empty Screen Studio — Main Application Controller
+ */
+(() => {
+  const DEFAULT_SETTINGS = {
+    general: {
+      uiLang: 'th',
+      city: 'bangkok',
+      tempUnit: 'C'
+    },
+    themeId: 'midnight-city',
+    wallpaper: {
+      activeId: null,
+      fit: 'cover',
+      zoom: 1,
+      posX: 50,
+      posY: 50,
+      brightness: 100,
+      blur: 0
+    },
+    playlist: {
+      enabled: false,
+      ids: [],
+      intervalSec: 30,
+      random: false,
+      loop: true
+    },
+    clock: {
+      style: 'digital',
+      is24h: true,
+      showSeconds: true,
+      showDate: true,
+      showDayName: true,
+      monthLang: 'th',
+      showTemp: true,
+      size: 1,
+      position: 'center',
+      color: '#f0f9ff',
+      opacity: 1,
+      shadow: 16,
+      glow: 18
+    },
+    widgets: {
+      personalMessage: true,
+      personalMessageText: 'Focus • Breathe • Create',
+      personalMessagePos: 'bottom-center',
+      battery: true,
+      batteryPos: 'top-right',
+      worldClock: false,
+      worldClockPos: 'bottom-left',
+      visualizer: false,
+      visualizerMic: false,
+      visualizerPos: 'bottom-right',
+      decorativeLines: true,
+      weather: true,
+      weatherPos: 'top-left'
+    },
+    display: {
+      dimmer: 0,
+      particles: true,
+      ambientGlow: true,
+      movingGradient: true,
+      breatheBlur: false
+    }
+  };
+
+  let settings = StudioStorage.loadSettings(DEFAULT_SETTINGS);
+  let wallpapers = [];
+  let activeLayerIdx = 0;
+  let activeObjectUrls = [null, null];
+  let thumbObjectUrls = new Map();
+  let playlistTimer = null;
+  let playlistIndex = 0;
+  let clockTimer = null;
+  let isAmbientMode = false;
+  let cursorTimer = null;
+  let ambientDockTimer = null;
+
+  const I18N = {
+    th: {
+      enterAmbient: 'ENTER AMBIENT MODE',
+      exitAmbient: 'ออกจากโหมด Ambient',
+      settings: 'ตั้งค่า',
+      nextWp: 'ภาพถัดไป',
+      panelSub: 'Ambient Display & Live Wallpaper',
+      tabGeneral: 'GENERAL',
+      tabWallpaper: 'WALLPAPER',
+      tabClock: 'CLOCK',
+      tabWidgets: 'WIDGETS',
+      tabDisplay: 'DISPLAY',
+      uploadTitle: 'อัปโหลดภาพหรือ GIF เคลื่อนไหว',
+      uploadSub: 'รองรับ GIF, JPG, JPEG, PNG, WEBP (ลากวางหรือแตะเพื่อเลือก)',
+      noWallpapers: 'ยังไม่มีภาพพื้นหลังที่อัปโหลด — กำลังใช้พื้นหลังธีมอัตโนมัติ'
+    },
+    en: {
+      enterAmbient: 'ENTER AMBIENT MODE',
+      exitAmbient: 'Exit Ambient',
+      settings: 'Settings',
+      nextWp: 'Next Wallpaper',
+      panelSub: 'Ambient Display & Live Wallpaper',
+      tabGeneral: 'GENERAL',
+      tabWallpaper: 'WALLPAPER',
+      tabClock: 'CLOCK',
+      tabWidgets: 'WIDGETS',
+      tabDisplay: 'DISPLAY',
+      uploadTitle: 'Upload Image or Animated GIF',
+      uploadSub: 'Supports GIF, JPG, JPEG, PNG, WEBP (Drop or Tap)',
+      noWallpapers: 'No uploaded wallpapers yet — using active theme backdrop'
+    }
+  };
+
+  // DOM References
+  const $ = (id) => document.getElementById(id);
+
+  function showToast(msg, isError = false) {
+    const container = $('toast-container');
+    if (!container) return;
+    const el = document.createElement('div');
+    el.className = `toast ${isError ? 'error' : ''}`;
+    el.textContent = msg;
+    container.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(-8px)';
+      el.style.transition = 'all 0.25s ease';
+      setTimeout(() => el.remove(), 260);
+    }, 3200);
+  }
+
+  function persist() {
+    StudioStorage.saveSettings(settings);
+  }
+
+  // Apply Theme
+  function applyTheme(themeId, updateClockDefaults = false) {
+    const theme = PRESET_THEMES.find(t => t.id === themeId) || PRESET_THEMES[0];
+    settings.themeId = theme.id;
+
+    document.documentElement.style.setProperty('--accent', theme.accent);
+    document.documentElement.style.setProperty('--accent-glow', theme.accentGlow);
+
+    const bgLayer = $('theme-bg-layer');
+    bgLayer.style.background = theme.gradient;
+    bgLayer.classList.toggle('moving-gradient', !!settings.display.movingGradient);
+
+    if (updateClockDefaults) {
+      settings.clock.style = theme.clockStyle;
+      settings.clock.color = theme.clockColor;
+      settings.clock.glow = theme.clockGlow;
+    }
+
+    ParticleEngine.configure(settings.display.particles, theme.particleType, theme.particleColor);
+    syncControlsFromState();
+    renderAllVisuals();
+    persist();
+  }
+
+  // Wallpaper Engine with Dual-Layer GIF Crossfade & Memory Management
+  async function loadWallpaperLibrary() {
+    try {
+      wallpapers = await StudioStorage.getAllWallpapers();
+    } catch (err) {
+      showToast('IndexedDB unavailable: ' + err.message, true);
+      wallpapers = [];
+    }
+    renderWallpaperGrid();
+    if (settings.wallpaper.activeId) {
+      const exists = wallpapers.find(w => w.id === settings.wallpaper.activeId);
+      if (exists) {
+        displayWallpaperRecord(exists);
+      } else {
+        settings.wallpaper.activeId = null;
+        clearWallpaperLayers();
+      }
+    }
+  }
+
+  function clearWallpaperLayers() {
+    [0, 1].forEach(idx => {
+      const layer = $(`wp-layer-${idx}`);
+      const img = $(`wp-img-${idx}`);
+      if (layer) layer.classList.remove('active');
+      if (img) img.removeAttribute('src');
+      if (activeObjectUrls[idx]) {
+        URL.revokeObjectURL(activeObjectUrls[idx]);
+        activeObjectUrls[idx] = null;
+      }
+    });
+  }
+
+  function displayWallpaperRecord(record) {
+    if (!record || !record.blob) {
+      clearWallpaperLayers();
+      return;
+    }
+    const nextIdx = activeLayerIdx === 0 ? 1 : 0;
+    const prevIdx = activeLayerIdx;
+
+    const nextLayer = $(`wp-layer-${nextIdx}`);
+    const prevLayer = $(`wp-layer-${prevIdx}`);
+    const nextImg = $(`wp-img-${nextIdx}`);
+
+    const url = URL.createObjectURL(record.blob);
+    if (activeObjectUrls[nextIdx]) {
+      URL.revokeObjectURL(activeObjectUrls[nextIdx]);
+    }
+    activeObjectUrls[nextIdx] = url;
+
+    nextImg.onerror = () => {
+      URL.revokeObjectURL(url);
+      activeObjectUrls[nextIdx] = null;
+      showToast(`ไม่สามารถเปิดไฟล์ ${record.name} ได้`, true);
+    };
+
+    nextImg.onload = () => {
+      applyWallpaperTransforms(nextImg);
+      nextLayer.classList.add('active');
+      prevLayer.classList.remove('active');
+      activeLayerIdx = nextIdx;
+
+      // Revoke old layer URL after crossfade completes to free GIF memory
+      setTimeout(() => {
+        if (activeLayerIdx !== prevIdx && activeObjectUrls[prevIdx]) {
+          const prevImg = $(`wp-img-${prevIdx}`);
+          if (prevImg) prevImg.removeAttribute('src');
+          URL.revokeObjectURL(activeObjectUrls[prevIdx]);
+          activeObjectUrls[prevIdx] = null;
+        }
+      }, 1200);
+    };
+
+    nextImg.src = url;
+  }
+
+  function applyWallpaperTransforms(targetImg) {
+    const wp = settings.wallpaper;
+    const imgs = targetImg ? [targetImg] : [$('wp-img-0'), $('wp-img-1')];
+    imgs.forEach(img => {
+      if (!img) return;
+      img.style.objectFit = wp.fit || 'cover';
+      img.style.objectPosition = `${wp.posX}% ${wp.posY}%`;
+      img.style.transform = `scale(${wp.zoom})`;
+      img.style.filter = `brightness(${wp.brightness}%) blur(${wp.blur}px)`;
+    });
+
+    const container = $('wallpaper-container');
+    if (container) {
+      container.classList.toggle('wallpaper-container-breathe', !!settings.display.breatheBlur);
+    }
+  }
+
+  async function handleFilesUpload(fileList) {
+    if (!fileList || fileList.length === 0) return;
+    let addedCount = 0;
+    let lastAdded = null;
+
+    for (const file of Array.from(fileList)) {
+      try {
+        const rec = await StudioStorage.addWallpaper(file);
+        wallpapers.unshift(rec);
+        lastAdded = rec;
+        addedCount++;
+      } catch (err) {
+        showToast(err.message || `อัปโหลด ${file.name} ไม่สำเร็จ`, true);
+      }
+    }
+
+    if (addedCount > 0 && lastAdded) {
+      settings.wallpaper.activeId = lastAdded.id;
+      displayWallpaperRecord(lastAdded);
+      renderWallpaperGrid();
+      persist();
+      showToast(`นำเข้าภาพพื้นหลังสำเร็จ ${addedCount} ไฟล์`);
+    }
+  }
+
+  function renderWallpaperGrid() {
+    const grid = $('wallpaper-grid');
+    if (!grid) return;
+
+    // Clean old thumbnail URLs
+    thumbObjectUrls.forEach(url => URL.revokeObjectURL(url));
+    thumbObjectUrls.clear();
+    grid.innerHTML = '';
+
+    if (wallpapers.length === 0) {
+      const empty = document.createElement('div');
+      empty.style.cssText = 'grid-column: 1 / -1; text-align:center; padding: 14px; font-size:0.8rem; color:var(--text-secondary);';
+      empty.textContent = I18N[settings.general.uiLang].noWallpapers;
+      grid.appendChild(empty);
+      return;
+    }
+
+    wallpapers.forEach(wp => {
+      const card = document.createElement('div');
+      card.className = `wp-thumb-card ${settings.wallpaper.activeId === wp.id ? 'active' : ''}`;
+      const thumbUrl = URL.createObjectURL(wp.blob);
+      thumbObjectUrls.set(wp.id, thumbUrl);
+
+      const inPlaylist = settings.playlist.ids.includes(wp.id);
+      const badgeText = (wp.ext || 'IMG').toUpperCase();
+
+      card.innerHTML = `
+        <img src="${thumbUrl}" alt="${wp.name}" loading="lazy" />
+        <span class="wp-badge">${badgeText}</span>
+        <div class="wp-actions">
+          <button class="wp-mini-btn ${inPlaylist ? 'in-playlist' : ''}" data-action="playlist" title="Playlist">${inPlaylist ? '✓' : '+'}</button>
+          <button class="wp-mini-btn del" data-action="delete" title="Delete">✕</button>
+        </div>
+      `;
+
+      card.addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (btn) {
+          e.stopPropagation();
+          const action = btn.dataset.action;
+          if (action === 'delete') {
+            deleteWallpaperById(wp.id);
+          } else if (action === 'playlist') {
+            togglePlaylistItem(wp.id);
+          }
+          return;
+        }
+        settings.wallpaper.activeId = wp.id;
+        displayWallpaperRecord(wp);
+        renderWallpaperGrid();
+        persist();
+      });
+
+      grid.appendChild(card);
+    });
+  }
+
+  async function deleteWallpaperById(id) {
+    try {
+      await StudioStorage.deleteWallpaper(id);
+      wallpapers = wallpapers.filter(w => w.id !== id);
+      settings.playlist.ids = settings.playlist.ids.filter(pid => pid !== id);
+      if (settings.wallpaper.activeId === id) {
+        settings.wallpaper.activeId = wallpapers[0] ? wallpapers[0].id : null;
+        if (settings.wallpaper.activeId) {
+          displayWallpaperRecord(wallpapers[0]);
+        } else {
+          clearWallpaperLayers();
+        }
+      }
+      renderWallpaperGrid();
+      persist();
+      showToast('ลบภาพพื้นหลังแล้ว');
+    } catch (err) {
+      showToast('ไม่สามารถลบภาพได้', true);
+    }
+  }
+
+  function togglePlaylistItem(id) {
+    const idx = settings.playlist.ids.indexOf(id);
+    if (idx >= 0) {
+      settings.playlist.ids.splice(idx, 1);
+    } else {
+      settings.playlist.ids.push(id);
+    }
+    renderWallpaperGrid();
+    restartPlaylistTimer();
+    persist();
+  }
+
+  function stepPlaylist(direction = 1) {
+    const poolIds = settings.playlist.ids.length > 0
+      ? settings.playlist.ids
+      : wallpapers.map(w => w.id);
+
+    if (poolIds.length === 0) return;
+
+    let nextId;
+    if (settings.playlist.random && poolIds.length > 1) {
+      const candidates = poolIds.filter(id => id !== settings.wallpaper.activeId);
+      nextId = candidates[Math.floor(Math.random() * candidates.length)];
+    } else {
+      const curIdx = poolIds.indexOf(settings.wallpaper.activeId);
+      let nextIdx = curIdx + direction;
+      if (nextIdx >= poolIds.length) {
+        if (!settings.playlist.loop && direction > 0) {
+          settings.playlist.enabled = false;
+          restartPlaylistTimer();
+          syncControlsFromState();
+          return;
+        }
+        nextIdx = 0;
+      } else if (nextIdx < 0) {
+        nextIdx = poolIds.length - 1;
+      }
+      nextId = poolIds[nextIdx];
+    }
+
+    const record = wallpapers.find(w => w.id === nextId);
+    if (record) {
+      settings.wallpaper.activeId = record.id;
+      displayWallpaperRecord(record);
+      renderWallpaperGrid();
+      persist();
+    }
+  }
+
+  function restartPlaylistTimer() {
+    if (playlistTimer) {
+      clearInterval(playlistTimer);
+      playlistTimer = null;
+    }
+    if (settings.playlist.enabled) {
+      const ms = Math.max(5, Number(settings.playlist.intervalSec) || 30) * 1000;
+      playlistTimer = setInterval(() => stepPlaylist(1), ms);
+    }
+  }
+
+  // Clock & Widget Loop
+  function startClockLoop() {
+    const tick = () => {
+      ClockEngine.render(
+        $('clock-display'),
+        $('clock-meta'),
+        $('clock-wrapper'),
+        settings,
+        WidgetEngine.getWeatherTempText()
+      );
+    };
+    tick();
+    if (clockTimer) clearInterval(clockTimer);
+    clockTimer = setInterval(tick, 1000);
+  }
+
+  function renderAllVisuals() {
+    applyWallpaperTransforms();
+    $('brightness-overlay').style.opacity = (settings.display.dimmer || 0) / 100;
+    $('ambient-glow').style.opacity = settings.display.ambientGlow ? '0.45' : '0';
+    $('theme-bg-layer').classList.toggle('moving-gradient', !!settings.display.movingGradient);
+
+    const theme = PRESET_THEMES.find(t => t.id === settings.themeId) || PRESET_THEMES[0];
+    ParticleEngine.configure(settings.display.particles, theme.particleType, theme.particleColor);
+
+    ClockEngine.render(
+      $('clock-display'),
+      $('clock-meta'),
+      $('clock-wrapper'),
+      settings,
+      WidgetEngine.getWeatherTempText()
+    );
+    WidgetEngine.renderWidgets(settings);
+  }
+
+  // Fullscreen Ambient Mode
+  function enterAmbientMode() {
+    isAmbientMode = true;
+    $('control-panel').classList.add('closed');
+    $('quick-dock').classList.add('hidden');
+
+    const el = document.documentElement;
+    const reqFs = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen;
+    if (reqFs) {
+      try {
+        const p = reqFs.call(el);
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch (e) {}
+    }
+
+    $('btn-ambient-toggle').textContent = I18N[settings.general.uiLang].exitAmbient;
+    scheduleCursorHide();
+  }
+
+  function exitAmbientMode() {
+    isAmbientMode = false;
+    clearTimeout(cursorTimer);
+    clearTimeout(ambientDockTimer);
+    $('ambient-stage').classList.remove('hide-cursor');
+    $('quick-dock').classList.remove('hidden');
+
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exitFs) {
+        try { exitFs.call(document); } catch (e) {}
+      }
+    }
+    $('btn-ambient-toggle').textContent = I18N[settings.general.uiLang].enterAmbient;
+  }
+
+  function scheduleCursorHide() {
+    clearTimeout(cursorTimer);
+    $('ambient-stage').classList.remove('hide-cursor');
+    if (isAmbientMode) {
+      cursorTimer = setTimeout(() => {
+        if (isAmbientMode) $('ambient-stage').classList.add('hide-cursor');
+      }, 2400);
+    }
+  }
+
+  function handleStageTap(e) {
+    if (e.target.closest('#control-panel') || e.target.closest('#quick-dock')) return;
+    if (!isAmbientMode) return;
+
+    const dock = $('quick-dock');
+    const isHidden = dock.classList.contains('hidden');
+    if (isHidden) {
+      dock.classList.remove('hidden');
+      clearTimeout(ambientDockTimer);
+      ambientDockTimer = setTimeout(() => {
+        if (isAmbientMode && $('control-panel').classList.contains('closed')) {
+          dock.classList.add('hidden');
+        }
+      }, 4500);
+    } else {
+      dock.classList.add('hidden');
+    }
+  }
+
+  // Render Preset Themes Grid
+  function renderThemesGrid() {
+    const grid = $('themes-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    PRESET_THEMES.forEach(t => {
+      const card = document.createElement('div');
+      card.className = `theme-card ${settings.themeId === t.id ? 'active' : ''}`;
+      card.innerHTML = `
+        <div class="theme-swatch" style="background:${t.gradient}; border-color:${t.accent}55"></div>
+        <div class="theme-title">${t.name}</div>
+        <div class="theme-meta">${t.subtitle}</div>
+      `;
+      card.addEventListener('click', () => {
+        applyTheme(t.id, true);
+        renderThemesGrid();
+        showToast(`Theme: ${t.name}`);
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  // Sync UI Inputs from State
+  function syncControlsFromState() {
+    // General
+    $('sel-ui-lang').value = settings.general.uiLang;
+    $('sel-city').value = settings.general.city;
+    $('sel-temp-unit').value = settings.general.tempUnit;
+
+    // Wallpaper
+    document.querySelectorAll('[data-fit]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.fit === settings.wallpaper.fit);
+    });
+    $('rng-wp-zoom').value = settings.wallpaper.zoom;
+    $('val-wp-zoom').textContent = `${Math.round(settings.wallpaper.zoom * 100)}%`;
+    $('rng-wp-posx').value = settings.wallpaper.posX;
+    $('val-wp-posx').textContent = `${settings.wallpaper.posX}%`;
+    $('rng-wp-posy').value = settings.wallpaper.posY;
+    $('val-wp-posy').textContent = `${settings.wallpaper.posY}%`;
+    $('rng-wp-bright').value = settings.wallpaper.brightness;
+    $('val-wp-bright').textContent = `${settings.wallpaper.brightness}%`;
+    $('rng-wp-blur').value = settings.wallpaper.blur;
+    $('val-wp-blur').textContent = `${settings.wallpaper.blur}px`;
+
+    // Playlist
+    $('chk-playlist-enabled').checked = settings.playlist.enabled;
+    $('sel-playlist-interval').value = String(settings.playlist.intervalSec);
+    $('chk-playlist-random').checked = settings.playlist.random;
+    $('chk-playlist-loop').checked = settings.playlist.loop;
+
+    // Clock
+    $('sel-clock-style').value = settings.clock.style;
+    $('chk-clock-24h').checked = settings.clock.is24h;
+    $('chk-clock-sec').checked = settings.clock.showSeconds;
+    $('chk-clock-date').checked = settings.clock.showDate;
+    $('chk-clock-day').checked = settings.clock.showDayName;
+    $('sel-clock-monthlang').value = settings.clock.monthLang;
+    $('chk-clock-temp').checked = settings.clock.showTemp;
+    $('sel-clock-pos').value = settings.clock.position;
+    $('rng-clock-size').value = settings.clock.size;
+    $('val-clock-size').textContent = `${Math.round(settings.clock.size * 100)}%`;
+    $('inp-clock-color').value = settings.clock.color;
+    $('rng-clock-opacity').value = settings.clock.opacity;
+    $('val-clock-opacity').textContent = `${Math.round(settings.clock.opacity * 100)}%`;
+    $('rng-clock-shadow').value = settings.clock.shadow;
+    $('val-clock-shadow').textContent = `${settings.clock.shadow}px`;
+    $('rng-clock-glow').value = settings.clock.glow;
+    $('val-clock-glow').textContent = `${settings.clock.glow}px`;
+
+    // Widgets
+    $('chk-w-msg').checked = settings.widgets.personalMessage;
+    $('inp-w-msg').value = settings.widgets.personalMessageText;
+    $('sel-w-msg-pos').value = settings.widgets.personalMessagePos;
+    $('chk-w-battery').checked = settings.widgets.battery;
+    $('sel-w-battery-pos').value = settings.widgets.batteryPos;
+    $('chk-w-world').checked = settings.widgets.worldClock;
+    $('sel-w-world-pos').value = settings.widgets.worldClockPos;
+    $('chk-w-vis').checked = settings.widgets.visualizer;
+    $('chk-w-vis-mic').checked = settings.widgets.visualizerMic;
+    $('sel-w-vis-pos').value = settings.widgets.visualizerPos;
+    $('chk-w-lines').checked = settings.widgets.decorativeLines;
+    $('chk-w-weather').checked = settings.widgets.weather;
+    $('sel-w-weather-pos').value = settings.widgets.weatherPos;
+
+    // Display
+    $('rng-dimmer').value = settings.display.dimmer;
+    $('val-dimmer').textContent = `${settings.display.dimmer}%`;
+    $('chk-anim-particles').checked = settings.display.particles;
+    $('chk-anim-glow').checked = settings.display.ambientGlow;
+    $('chk-anim-gradient').checked = settings.display.movingGradient;
+    $('chk-anim-breathe').checked = settings.display.breatheBlur;
+
+    applyUILanguage();
+    renderThemesGrid();
+  }
+
+  function applyUILanguage() {
+    const t = I18N[settings.general.uiLang] || I18N.th;
+    $('btn-ambient-toggle').textContent = isAmbientMode ? t.exitAmbient : t.enterAmbient;
+    $('lbl-dock-settings').textContent = t.settings;
+    $('lbl-dock-next').textContent = t.nextWp;
+    $('lbl-upload-title').textContent = t.uploadTitle;
+    $('lbl-upload-sub').textContent = t.uploadSub;
+  }
+
+  function bindEvents() {
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        $(`pane-${btn.dataset.tab}`).classList.add('active');
+      });
+    });
+
+    // Panel Open/Close
+    $('btn-open-settings').addEventListener('click', () => {
+      $('control-panel').classList.toggle('closed');
+    });
+    $('btn-close-panel').addEventListener('click', () => {
+      $('control-panel').classList.add('closed');
+    });
+
+    // Ambient Mode
+    $('btn-ambient-toggle').addEventListener('click', () => {
+      if (isAmbientMode) exitAmbientMode();
+      else enterAmbientMode();
+    });
+    $('btn-panel-ambient').addEventListener('click', enterAmbientMode);
+
+    // Stage Tap & Cursor
+    $('ambient-stage').addEventListener('click', handleStageTap);
+    window.addEventListener('mousemove', scheduleCursorHide, { passive: true });
+
+    // Next Wallpaper
+    $('btn-next-wp').addEventListener('click', () => {
+      if (wallpapers.length === 0) {
+        const idx = PRESET_THEMES.findIndex(t => t.id === settings.themeId);
+        const nextTheme = PRESET_THEMES[(idx + 1) % PRESET_THEMES.length];
+        applyTheme(nextTheme.id, true);
+        showToast(`Theme: ${nextTheme.name}`);
+      } else {
+        stepPlaylist(1);
+      }
+    });
+
+    // Clear Wallpaper (Use Theme Backdrop)
+    $('btn-clear-active-wp').addEventListener('click', () => {
+      settings.wallpaper.activeId = null;
+      clearWallpaperLayers();
+      renderWallpaperGrid();
+      persist();
+      showToast('สลับเป็นพื้นหลังธีมเรียบร้อย');
+    });
+
+    // Upload Zone
+    const uploadZone = $('upload-zone');
+    const fileInput = $('file-upload-input');
+    fileInput.addEventListener('change', (e) => {
+      handleFilesUpload(e.target.files);
+      fileInput.value = '';
+    });
+    uploadZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadZone.classList.add('dragover');
+    });
+    uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+    uploadZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadZone.classList.remove('dragover');
+      handleFilesUpload(e.dataTransfer.files);
+    });
+
+    // General
+    $('sel-ui-lang').addEventListener('change', (e) => {
+      settings.general.uiLang = e.target.value;
+      applyUILanguage();
+      renderWallpaperGrid();
+      persist();
+    });
+    $('sel-city').addEventListener('change', async (e) => {
+      settings.general.city = e.target.value;
+      await WidgetEngine.fetchWeather(settings.general.city, settings.general.tempUnit);
+      renderAllVisuals();
+      persist();
+    });
+    $('sel-temp-unit').addEventListener('change', async (e) => {
+      settings.general.tempUnit = e.target.value;
+      await WidgetEngine.fetchWeather(settings.general.city, settings.general.tempUnit);
+      renderAllVisuals();
+      persist();
+    });
+    $('btn-reset-settings').addEventListener('click', () => {
+      const activeWp = settings.wallpaper.activeId;
+      settings = structuredClone(DEFAULT_SETTINGS);
+      settings.wallpaper.activeId = activeWp;
+      applyTheme(settings.themeId, false);
+      restartPlaylistTimer();
+      showToast('รีเซ็ตการตั้งค่าเริ่มต้นแล้ว');
+    });
+
+    // Wallpaper Fit & Sliders
+    document.querySelectorAll('[data-fit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        settings.wallpaper.fit = btn.dataset.fit;
+        syncControlsFromState();
+        applyWallpaperTransforms();
+        persist();
+      });
+    });
+
+    const bindRange = (id, valId, obj, key, suffix, scale = 1, cb) => {
+      $(id).addEventListener('input', (e) => {
+        const v = parseFloat(e.target.value);
+        obj[key] = v;
+        $(valId).textContent = `${Math.round(v * scale)}${suffix}`;
+        if (cb) cb();
+        persist();
+      });
+    };
+
+    bindRange('rng-wp-zoom', 'val-wp-zoom', settings.wallpaper, 'zoom', '%', 100, applyWallpaperTransforms);
+    bindRange('rng-wp-posx', 'val-wp-posx', settings.wallpaper, 'posX', '%', 1, applyWallpaperTransforms);
+    bindRange('rng-wp-posy', 'val-wp-posy', settings.wallpaper, 'posY', '%', 1, applyWallpaperTransforms);
+    bindRange('rng-wp-bright', 'val-wp-bright', settings.wallpaper, 'brightness', '%', 1, applyWallpaperTransforms);
+    bindRange('rng-wp-blur', 'val-wp-blur', settings.wallpaper, 'blur', 'px', 1, applyWallpaperTransforms);
+
+    // Playlist
+    $('chk-playlist-enabled').addEventListener('change', (e) => {
+      settings.playlist.enabled = e.target.checked;
+      restartPlaylistTimer();
+      persist();
+    });
+    $('sel-playlist-interval').addEventListener('change', (e) => {
+      settings.playlist.intervalSec = Number(e.target.value);
+      restartPlaylistTimer();
+      persist();
+    });
+    $('chk-playlist-random').addEventListener('change', (e) => {
+      settings.playlist.random = e.target.checked;
+      persist();
+    });
+    $('chk-playlist-loop').addEventListener('change', (e) => {
+      settings.playlist.loop = e.target.checked;
+      persist();
+    });
+
+    // Clock
+    $('sel-clock-style').addEventListener('change', (e) => { settings.clock.style = e.target.value; renderAllVisuals(); persist(); });
+    $('chk-clock-24h').addEventListener('change', (e) => { settings.clock.is24h = e.target.checked; renderAllVisuals(); persist(); });
+    $('chk-clock-sec').addEventListener('change', (e) => { settings.clock.showSeconds = e.target.checked; renderAllVisuals(); persist(); });
+    $('chk-clock-date').addEventListener('change', (e) => { settings.clock.showDate = e.target.checked; renderAllVisuals(); persist(); });
+    $('chk-clock-day').addEventListener('change', (e) => { settings.clock.showDayName = e.target.checked; renderAllVisuals(); persist(); });
+    $('sel-clock-monthlang').addEventListener('change', (e) => { settings.clock.monthLang = e.target.value; renderAllVisuals(); persist(); });
+    $('chk-clock-temp').addEventListener('change', (e) => { settings.clock.showTemp = e.target.checked; renderAllVisuals(); persist(); });
+    $('sel-clock-pos').addEventListener('change', (e) => { settings.clock.position = e.target.value; renderAllVisuals(); persist(); });
+    $('inp-clock-color').addEventListener('input', (e) => { settings.clock.color = e.target.value; renderAllVisuals(); persist(); });
+
+    bindRange('rng-clock-size', 'val-clock-size', settings.clock, 'size', '%', 100, renderAllVisuals);
+    bindRange('rng-clock-opacity', 'val-clock-opacity', settings.clock, 'opacity', '%', 100, renderAllVisuals);
+    bindRange('rng-clock-shadow', 'val-clock-shadow', settings.clock, 'shadow', 'px', 1, renderAllVisuals);
+    bindRange('rng-clock-glow', 'val-clock-glow', settings.clock, 'glow', 'px', 1, renderAllVisuals);
+
+    // Widgets
+    $('chk-w-msg').addEventListener('change', (e) => { settings.widgets.personalMessage = e.target.checked; renderAllVisuals(); persist(); });
+    $('inp-w-msg').addEventListener('input', (e) => { settings.widgets.personalMessageText = e.target.value; renderAllVisuals(); persist(); });
+    $('sel-w-msg-pos').addEventListener('change', (e) => { settings.widgets.personalMessagePos = e.target.value; renderAllVisuals(); persist(); });
+
+    $('chk-w-battery').addEventListener('change', (e) => { settings.widgets.battery = e.target.checked; renderAllVisuals(); persist(); });
+    $('sel-w-battery-pos').addEventListener('change', (e) => { settings.widgets.batteryPos = e.target.value; renderAllVisuals(); persist(); });
+
+    $('chk-w-world').addEventListener('change', (e) => { settings.widgets.worldClock = e.target.checked; renderAllVisuals(); persist(); });
+    $('sel-w-world-pos').addEventListener('change', (e) => { settings.widgets.worldClockPos = e.target.value; renderAllVisuals(); persist(); });
+
+    $('chk-w-vis').addEventListener('change', (e) => { settings.widgets.visualizer = e.target.checked; renderAllVisuals(); persist(); });
+    $('chk-w-vis-mic').addEventListener('change', async (e) => {
+      const ok = await WidgetEngine.toggleMicVisualizer(e.target.checked);
+      if (e.target.checked && !ok) {
+        e.target.checked = false;
+        settings.widgets.visualizerMic = false;
+        showToast('ไม่สามารถเข้าถึงไมโครโฟน ใช้โหมด Ambient แทน', true);
+      } else {
+        settings.widgets.visualizerMic = e.target.checked;
+      }
+      persist();
+    });
+    $('sel-w-vis-pos').addEventListener('change', (e) => { settings.widgets.visualizerPos = e.target.value; renderAllVisuals(); persist(); });
+
+    $('chk-w-lines').addEventListener('change', (e) => { settings.widgets.decorativeLines = e.target.checked; renderAllVisuals(); persist(); });
+    $('chk-w-weather').addEventListener('change', (e) => { settings.widgets.weather = e.target.checked; renderAllVisuals(); persist(); });
+    $('sel-w-weather-pos').addEventListener('change', (e) => { settings.widgets.weatherPos = e.target.value; renderAllVisuals(); persist(); });
+
+    // Display & Animations
+    bindRange('rng-dimmer', 'val-dimmer', settings.display, 'dimmer', '%', 1, renderAllVisuals);
+    $('chk-anim-particles').addEventListener('change', (e) => { settings.display.particles = e.target.checked; renderAllVisuals(); persist(); });
+    $('chk-anim-glow').addEventListener('change', (e) => { settings.display.ambientGlow = e.target.checked; renderAllVisuals(); persist(); });
+    $('chk-anim-gradient').addEventListener('change', (e) => { settings.display.movingGradient = e.target.checked; renderAllVisuals(); persist(); });
+    $('chk-anim-breathe').addEventListener('change', (e) => { settings.display.breatheBlur = e.target.checked; renderAllVisuals(); persist(); });
+
+    // Keyboard Shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
+        if (isAmbientMode) exitAmbientMode();
+        else enterAmbientMode();
+      } else if (e.key === 's' || e.key === 'S') {
+        $('control-panel').classList.toggle('closed');
+      } else if (e.key === 'ArrowRight') {
+        stepPlaylist(1);
+      } else if (e.key === 'ArrowLeft') {
+        stepPlaylist(-1);
+      } else if (e.key === 'Escape' && isAmbientMode) {
+        exitAmbientMode();
+      }
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && isAmbientMode) {
+        isAmbientMode = false;
+        $('ambient-stage').classList.remove('hide-cursor');
+        $('quick-dock').classList.remove('hidden');
+        $('btn-ambient-toggle').textContent = I18N[settings.general.uiLang].enterAmbient;
+      }
+    });
+  }
+
+  async function init() {
+    ParticleEngine.init($('particles-canvas'));
+    await WidgetEngine.initBattery();
+    WidgetEngine.startWeatherPolling(settings.general.city, settings.general.tempUnit);
+
+    bindEvents();
+    applyTheme(settings.themeId, false);
+    await loadWallpaperLibrary();
+    startClockLoop();
+    restartPlaylistTimer();
+
+    // Refresh widgets once weather arrives
+    setTimeout(() => renderAllVisuals(), 1800);
+  }
+
+  window.addEventListener('DOMContentLoaded', init);
+})();
+
+</script>
+</body>
+</html>
